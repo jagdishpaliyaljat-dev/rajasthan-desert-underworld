@@ -1,0 +1,35 @@
+# Unreal Engine 5 Gitignore for Rajasthan: The Desert Underworld
+# Binaries and build artifacts
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.vscode/
+.idea/
+
+# Visual Studio files
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.opendb
+
+# Xcode files
+*.xcodeproj
+*.xcworkspace
+
+# CMake files
+CMakeLists.txt
+CMakeFiles/
+
+# Crash dumps and logs
+*.log
+*.dmp
+CrashReportClient/
+
+# OS files
+.DS_Store
+Thumbs.db

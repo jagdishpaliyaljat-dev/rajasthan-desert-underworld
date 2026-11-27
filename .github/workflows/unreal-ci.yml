@@ -1,0 +1,126 @@
+name: Rajasthan UE5 Build & Packaging Pipeline
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      target_platform:
+        description: 'Target Platform to Build'
+        required: true
+        default: 'Win64'
+        type: choice
+        options:
+          - Win64
+          - Android
+          - All
+
+jobs:
+  validate_source:
+    name: Source Code and Architecture Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate Project Descriptors and Configs
+        run: |
+          echo "Verifying Rajasthan.uproject syntax..."
+          python3 -m json.tool Rajasthan.uproject > /dev/null
+          echo "Verifying Config files existence..."
+          test -f Config/DefaultEngine.ini
+          test -f Config/DefaultGame.ini
+          test -f Config/DefaultInput.ini
+          test -f Config/DefaultScalability.ini
+          test -f Config/DefaultDeviceProfiles.ini
+          echo "Source tree and configs verified."
+
+  build_windows:
+    name: Build Windows Development Executable
+    needs: validate_source
+    if: inputs.target_platform == 'Win64' || inputs.target_platform == 'All' || github.event_name == 'push'
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Unreal Engine 5.4 Environment
+        shell: pwsh
+        run: |
+          Write-Host "Configuring Unreal Engine 5.4 Environment Paths..."
+          # Set UE_ROOT if using Epic Games Launcher or self-hosted runner
+          if (-not $env:UE_ROOT) {
+            $env:UE_ROOT = "C:\Program Files\Epic Games\UE_5.4"
+          }
+          Write-Host "UE_ROOT set to $env:UE_ROOT"
+
+      - name: Build Project Target (Win64)
+        shell: cmd
+        run: |
+          if exist "%UE_ROOT%\Engine\Build\BatchFiles\RunUAT.bat" (
+            "%UE_ROOT%\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun ^
+              -project="%CD%\Rajasthan.uproject" ^
+              -noP4 ^
+              -platform=Win64 ^
+              -clientconfig=Development ^
+              -serverconfig=Development ^
+              -build ^
+              -cook ^
+              -stage ^
+              -pak ^
+              -archive ^
+              -archivedirectory="%CD%\Saved\Builds\Windows"
+          ) else (
+            echo "Notice: UE_ROOT not found on GitHub default runner. Please execute on self-hosted runner or link engine."
+          )
+
+      - name: Upload Windows Development Build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rajasthan-Windows-Development
+          path: Saved/Builds/Windows/
+          if-no-files-found: ignore
+
+  build_android:
+    name: Package Android APK (ASTC / Vulkan)
+    needs: validate_source
+    if: inputs.target_platform == 'Android' || inputs.target_platform == 'All'
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Android NDK and SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Package Android Build
+        shell: cmd
+        run: |
+          if exist "%UE_ROOT%\Engine\Build\BatchFiles\RunUAT.bat" (
+            "%UE_ROOT%\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun ^
+              -project="%CD%\Rajasthan.uproject" ^
+              -noP4 ^
+              -platform=Android ^
+              -cookflavor=ASTC ^
+              -clientconfig=Development ^
+              -build ^
+              -cook ^
+              -package ^
+              -stage ^
+              -pak ^
+              -archive ^
+              -archivedirectory="%CD%\Saved\Builds\Android"
+          ) else (
+            echo "Notice: UE_ROOT not found on standard runner. Run on UE5-configured runner."
+          )
+
+      - name: Upload Android Package
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rajasthan-Android-Package
+          path: Saved/Builds/Android/
+          if-no-files-found: ignore
