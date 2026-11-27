@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Rajasthan: The Desert Underworld - AAA UI System</title>
+    <link rel="stylesheet" href="ui_styles.css">
+    <script src="audio_synth.js"></script>
+    <script src="ui_engine.js"></script>
+</head>
+<body>
+    <div id="app-container">
+        <!-- Background Canvas for Cinematic Thar Atmosphere -->
+        <canvas id="bg-canvas"></canvas>
+
+        <!-- Dynamic Notification Banner -->
+        <div id="notification-banner">
+            <span id="notify-title" style="font-size: 0.75rem; font-weight: 800; color: #f59e0b; letter-spacing: 2px;"></span>
+            <span id="notify-msg" style="font-size: 0.9rem; color: #f3f4f6; margin-top: 2px;"></span>
+        </div>
+
+        <!-- 1. CINEMATIC MAIN MENU -->
+        <section id="screen-mainmenu" class="screen active">
+            <div class="brand-box">
+                <span class="brand-badge">AAA OPEN-WORLD MOBILE</span>
+                <h1 class="game-title">RAJASTHAN</h1>
+                <div class="game-subtitle">The Desert Underworld</div>
+            </div>
+
+            <div class="menu-items">
+                <button class="menu-btn" onclick="window.rajUI.startNewGame()">
+                    <span>1. New Game</span>
+                    <span class="badge">PROLOGUE</span>
+                </button>
+                <button class="menu-btn" onclick="window.rajUI.startNewGame()">
+                    <span>2. Continue</span>
+                    <span class="badge" style="background:#2563eb;">AUTOSAVE</span>
+                </button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('STORY MODE', '14 Chapters across the 9 districts of Rajasthan unlocked.');">
+                    <span>3. Story Mode</span>
+                </button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-settings')">
+                    <span>4. Settings</span>
+                </button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-garage')">
+                    <span>5. Garage</span>
+                </button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('EXTRAS', 'Radio: Thar Classic Hits, Cartel Radio FM, Royal Folk Beats.');">
+                    <span>6. Extras</span>
+                </button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('CREDITS', 'Underworld Interactive • Developed for Android Mobile.');">
+                    <span>7. Credits</span>
+                </button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('EXIT', 'Exiting to Android Launcher...');">
+                    <span>8. Exit Game</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. CINEMATIC LOADING SCREEN -->
+        <section id="screen-loading" class="screen">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="brand-badge">LOADING THAR DESERT OPEN WORLD</span>
+                <span style="font-size:0.8rem; color:#f59e0b; font-weight:700;">UNREAL ENGINE 5.4 MOBILE</span>
+            </div>
+
+            <div class="loading-tip-box">
+                <div class="tip-tag">SURVIVAL INTEL</div>
+                <div id="loading-tip" class="tip-content">Evade Rajasthan Police road barriers by taking your 4x4 into the deep sand dunes of Thar.</div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-info">
+                    <span>STREAMING SECTOR ASSETS</span>
+                    <span id="loading-percent">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div id="loading-fill" class="progress-bar-fill"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. IN-GAME HUD -->
+        <section id="screen-hud" class="screen">
+            <!-- HUD Top Bar -->
+            <div class="hud-top">
+                <!-- Minimap -->
+                <div class="minimap-wrapper hud-interactive" onclick="window.rajUI.setScreen('screen-worldmap')">
+                    <canvas id="minimap-canvas"></canvas>
+                    <div class="minimap-compass">N</div>
+                    <div class="minimap-zoom-btns">
+                        <button class="minimap-zoom-btn" onclick="event.stopPropagation(); window.rajUI.minimapZoom += 0.2;">+</button>
+                        <button class="minimap-zoom-btn" onclick="event.stopPropagation(); window.rajUI.minimapZoom = Math.max(0.5, window.rajUI.minimapZoom - 0.2);">-</button>
+                    </div>
+                </div>
+
+                <!-- Vitals & Location -->
+                <div class="vitals-box">
+                    <div style="font-size:0.75rem; font-weight:800; color:#fbbf24; margin-bottom:2px;">JODHPUR - GHANTA GHAR</div>
+                    <div class="bar-row">
+                        <span class="bar-label" style="color:#ef4444;">HP</span>
+                        <div class="bar-track"><div class="bar-fill fill-health"></div></div>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label" style="color:#3b82f6;">ARM</span>
+                        <div class="bar-track"><div class="bar-fill fill-armor"></div></div>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label" style="color:#eab308;">STM</span>
+                        <div class="bar-track"><div class="bar-fill fill-stamina"></div></div>
+                    </div>
+                </div>
+
+                <!-- Weapon, Cash & Wanted -->
+                <div class="hud-top-right">
+                    <div id="hud-cash" class="cash-pill">₹50,000</div>
+                    <div class="weapon-pill hud-interactive" onclick="window.rajUI.fireWeapon()">
+                        <div class="weapon-name">Desi Katta .315</div>
+                        <div id="hud-ammo" class="ammo-count">8 / 48</div>
+                    </div>
+                    <div id="hud-stars" class="wanted-stars">
+                        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mission Objective HUD Banner -->
+            <div class="mission-hud-box hud-interactive">
+                <div class="mission-hud-title">Chapter 1: The Thar Syndicate</div>
+                <div class="mission-hud-obj">Meet Vikram Singhania at Mehrangarh Footprints</div>
+            </div>
+
+            <!-- Vehicle Dashboard (Visible when driving) -->
+            <div id="vehicle-dashboard" class="vehicle-dash" style="display:none;">
+                <div>
+                    <span id="hud-speed" class="speedo-num">0</span>
+                    <span class="speedo-unit">KM/H</span>
+                </div>
+                <div style="font-size:0.75rem; color:#9ca3af;">
+                    FUEL: <span style="color:#4ade80;">92%</span> | DMG: <span style="color:#f59e0b;">10%</span>
+                </div>
+            </div>
+
+            <!-- Mobile Touch Controls -->
+            <div class="hud-touch-controls hud-interactive">
+                <!-- Left Virtual Joystick -->
+                <div id="touch-joystick-zone" class="joystick-zone">
+                    <div id="touch-stick-knob" class="joystick-knob"></div>
+                </div>
+
+                <!-- Center Quick Actions -->
+                <div style="display:flex; gap:8px;">
+                    <button class="touch-btn" onclick="window.rajUI.toggleVehicle()">🚗 DRIVE</button>
+                    <button class="touch-btn" onclick="window.rajUI.triggerCrime()">⚠️ CRIME</button>
+                    <button class="touch-btn" onclick="window.rajUI.clearWanted()">🛡️ BRIBE</button>
+                    <button class="touch-btn btn-phone" onclick="window.rajUI.toggleSmartphone()">📱 PHONE</button>
+                    <button class="touch-btn" onclick="window.rajUI.togglePause()">⏸️ PAUSE</button>
+                </div>
+
+                <!-- Right Action Cluster -->
+                <div class="action-cluster">
+                    <button class="touch-btn" onclick="window.rajUI.fireWeapon()">🔫 FIRE</button>
+                    <button class="touch-btn" onclick="window.rajUI.reloadWeapon()">🔄 RELOAD</button>
+                    <button class="touch-btn btn-attack" onclick="window.rajUI.showNotification('MELEE ATTACK', 'Rajputana dagger strike executed.')">🗡️ ATTACK</button>
+                    <button class="touch-btn" onclick="window.rajUI.showNotification('JUMP', 'Player character vaulted over obstacle.')">⏫ JUMP</button>
+                    <button class="touch-btn" onclick="window.rajUI.showNotification('SPRINT', 'Sprint velocity increased.')">⚡ SPRINT</button>
+                    <button class="touch-btn" onclick="window.rajUI.showNotification('INTERACT', 'Examining contraband shipment.')">✋ USE</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. PAUSE MENU -->
+        <section id="screen-pause" class="screen glass-panel" style="margin:20px; height:calc(100% - 40px);">
+            <div class="screen-header">
+                <h2>Game Paused</h2>
+                <button class="btn-close" onclick="window.rajUI.setScreen('screen-hud')">Resume</button>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; padding:16px; overflow-y:auto;">
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-hud')">1. Resume Game</button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-worldmap')">2. Rajasthan World Map</button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('MISSIONS', 'Active: The Thar Syndicate (Stage 2/5).')">3. Mission Briefings</button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('CHARACTER', 'Protagonist: Samarveer Rathore • Level 14 Underworld Enforcer.')">4. Character Stats</button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('INVENTORY', 'Equipped: Desi Katta, Royal Rajput Talwar, Kevlar Vest.')">5. Inventory & Gear</button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-garage')">6. Garage & Vehicles</button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-settings')">7. Settings & Scalability</button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('SAVED', 'Current checkpoint stored to AutoSave slot.')">8. Save Progress</button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-mainmenu')">9. Return to Main Menu</button>
+            </div>
+        </section>
+
+        <!-- 5. INTERACTIVE WORLD MAP -->
+        <section id="screen-worldmap" class="screen glass-panel" style="margin:16px; height:calc(100% - 32px);">
+            <div class="screen-header">
+                <h2>Rajasthan Underworld Territory Map</h2>
+                <button class="btn-close" onclick="window.rajUI.setScreen('screen-hud')">Back to Game</button>
+            </div>
+            <div class="map-viewport">
+                <canvas id="worldmap-canvas"></canvas>
+            </div>
+            <div class="map-controls-bar">
+                <span style="font-size:0.8rem; color:#f59e0b; font-weight:700; align-self:center;">Tap any district to set GPS Waypoint:</span>
+                <button class="btn-primary" style="font-size:0.75rem; padding:6px 12px;" onclick="window.rajUI.activeWaypoint = {x:380, y:320, label:'Jodhpur'}; window.rajUI.showNotification('GPS', 'Jodhpur Sun City locked.');">Jodhpur</button>
+                <button class="btn-primary" style="font-size:0.75rem; padding:6px 12px;" onclick="window.rajUI.activeWaypoint = {x:580, y:220, label:'Jaipur'}; window.rajUI.showNotification('GPS', 'Jaipur Pink City locked.');">Jaipur</button>
+                <button class="btn-primary" style="font-size:0.75rem; padding:6px 12px;" onclick="window.rajUI.activeWaypoint = {x:180, y:280, label:'Jaisalmer'}; window.rajUI.showNotification('GPS', 'Jaisalmer Dunes locked.');">Jaisalmer</button>
+                <button class="btn-primary" style="font-size:0.75rem; padding:6px 12px;" onclick="window.rajUI.activeWaypoint = {x:390, y:480, label:'Udaipur'}; window.rajUI.showNotification('GPS', 'Udaipur Lakes locked.');">Udaipur</button>
+            </div>
+        </section>
+
+        <!-- 6. SETTINGS & SCALABILITY -->
+        <section id="screen-settings" class="screen glass-panel" style="margin:16px; height:calc(100% - 32px);">
+            <div class="screen-header">
+                <h2>Game Settings & Device Scalability</h2>
+                <button class="btn-close" onclick="window.rajUI.setScreen(window.rajUI.previousScreen || 'screen-mainmenu')">Back</button>
+            </div>
+            <div class="settings-layout">
+                <div class="settings-nav">
+                    <button class="settings-tab-btn active" onclick="window.rajUI.showNotification('TAB', 'Graphics & Scalability')">Graphics</button>
+                    <button class="settings-tab-btn" onclick="window.rajUI.showNotification('TAB', 'Audio Channels')">Audio</button>
+                    <button class="settings-tab-btn" onclick="window.rajUI.showNotification('TAB', 'Mobile Touch Controls')">Controls</button>
+                </div>
+                <div class="settings-content-area">
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">Graphics Quality Preset</div>
+                            <div class="setting-desc">Low (30 FPS), Medium (45 FPS), High (60 FPS), Ultra (Flagship)</div>
+                        </div>
+                        <div class="setting-ctrl">
+                            <select id="setting-preset" onchange="window.rajUI.settings.graphicsPreset = this.value;">
+                                <option value="Low">Low (30 FPS - Forward Shading)</option>
+                                <option value="Medium">Medium (45 FPS - 1080p)</option>
+                                <option value="High" selected>High (60 FPS - Vulkan HDR)</option>
+                                <option value="Ultra">Ultra (Desktop / Flagship)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">Frame Rate Cap</div>
+                            <div class="setting-desc">Hardware thermal & battery throttle limit</div>
+                        </div>
+                        <div class="setting-ctrl">
+                            <select id="setting-fps" onchange="window.rajUI.settings.targetFPS = this.value;">
+                                <option value="30">30 FPS (Battery Saver)</option>
+                                <option value="45">45 FPS (Balanced)</option>
+                                <option value="60" selected>60 FPS (Competitive Smooth)</option>
+                                <option value="90">90 FPS (High Refresh Screen)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">Touch Sensitivity</div>
+                            <div class="setting-desc">Dual joystick responsiveness</div>
+                        </div>
+                        <div class="setting-ctrl">
+                            <input type="range" min="0.5" max="2.5" step="0.1" value="1.0" onchange="window.rajUI.settings.touchSensitivity = this.value;">
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">Master Volume</div>
+                            <div class="setting-desc">Overall game sound</div>
+                        </div>
+                        <div class="setting-ctrl">
+                            <input type="range" min="0" max="100" value="100" onchange="if (window.rajAudio) window.rajAudio.masterVolume = this.value / 100;">
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; margin-top:20px;">
+                        <button class="btn-primary" onclick="window.rajUI.saveSettings()">Save Settings</button>
+                        <button class="menu-btn" onclick="window.rajUI.showNotification('RESET', 'Settings restored to hardware defaults.');">Reset Defaults</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. GARAGE & VEHICLE CUSTOMIZATION -->
+        <section id="screen-garage" class="screen glass-panel" style="margin:16px; height:calc(100% - 32px);">
+            <div class="screen-header">
+                <h2>Underworld Garage & Mod Shop</h2>
+                <button class="btn-close" onclick="window.rajUI.setScreen(window.rajUI.previousScreen || 'screen-mainmenu')">Back</button>
+            </div>
+            <div class="garage-layout">
+                <div class="garage-3d-view">
+                    <canvas id="garage-canvas"></canvas>
+                </div>
+                <div class="garage-sidebar">
+                    <div>
+                        <h3 id="garage-veh-name" style="color:#fbbf24; font-size:1.1rem; font-weight:800;">Mahindra Thar 4x4 Desert Edition</h3>
+                        <span id="garage-veh-cat" style="font-size:0.75rem; color:#9ca3af;">Off-Road 4WD</span>
+                    </div>
+
+                    <div class="stat-bar-box">
+                        <div class="stat-header"><span>Top Speed</span><span>165 KM/H</span></div>
+                        <div class="bar-track"><div id="garage-stat-speed" class="bar-fill fill-stamina" style="width:65%;"></div></div>
+                    </div>
+                    <div class="stat-bar-box">
+                        <div class="stat-header"><span>Acceleration</span><span>8.2s (0-100)</span></div>
+                        <div class="bar-track"><div id="garage-stat-accel" class="bar-fill fill-health" style="width:70%;"></div></div>
+                    </div>
+                    <div class="stat-bar-box">
+                        <div class="stat-header"><span>Handling</span><span>8.5 / 10</span></div>
+                        <div class="bar-track"><div id="garage-stat-handling" class="bar-fill fill-armor" style="width:85%;"></div></div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                        <button class="btn-primary" style="font-size:0.75rem; padding:8px;" onclick="window.rajUI.selectGarageVehicle(0)">Thar 4x4</button>
+                        <button class="btn-primary" style="font-size:0.75rem; padding:8px;" onclick="window.rajUI.selectGarageVehicle(1)">Bullet 350</button>
+                        <button class="btn-primary" style="font-size:0.75rem; padding:8px;" onclick="window.rajUI.selectGarageVehicle(2)">Scorpio</button>
+                        <button class="btn-primary" style="font-size:0.75rem; padding:8px;" onclick="window.rajUI.selectGarageVehicle(3)">Hayabusa</button>
+                    </div>
+
+                    <button class="btn-primary" style="margin-top:auto;" onclick="window.rajUI.showNotification('VEHICLE DELIVERED', 'Your vehicle has been dispatched to your GPS location.'); window.rajUI.setScreen('screen-hud');">Deliver Vehicle</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. IN-GAME SMARTPHONE MODAL ("MARWAR OS") -->
+        <div id="smartphone-modal" class="phone-modal">
+            <div class="phone-notch"></div>
+            <div class="phone-status-bar">
+                <span>12:45 PM</span>
+                <span>5G • 88%</span>
+            </div>
+            <div class="phone-screen-content">
+                <div id="phone-home-grid" class="phone-app-grid">
+                    <div class="phone-app-icon" onclick="window.rajUI.openPhoneApp('Contacts')">
+                        <div class="app-glyph" style="background:#1e3a8a;">📞</div>
+                        <span class="app-name">Contacts</span>
+                    </div>
+                    <div class="phone-app-icon" onclick="window.rajUI.openPhoneApp('Hawala')">
+                        <div class="app-glyph" style="background:#065f46;">💰</div>
+                        <span class="app-name">Hawala</span>
+                    </div>
+                    <div class="phone-app-icon" onclick="window.rajUI.openPhoneApp('GPS')">
+                        <div class="app-glyph" style="background:#7c2d12;">🗺️</div>
+                        <span class="app-name">Maps</span>
+                    </div>
+                    <div class="phone-app-icon" onclick="window.rajUI.openPhoneApp('Messages')">
+                        <div class="app-glyph" style="background:#374151;">💬</div>
+                        <span class="app-name">Signal</span>
+                    </div>
+                    <div class="phone-app-icon" onclick="window.rajUI.openPhoneApp('Camera')">
+                        <div class="app-glyph" style="background:#4b5563;">📷</div>
+                        <span class="app-name">Camera</span>
+                    </div>
+                    <div class="phone-app-icon" onclick="window.rajUI.openPhoneApp('Bounties')">
+                        <div class="app-glyph" style="background:#831843;">🎯</div>
+                        <span class="app-name">Bounties</span>
+                    </div>
+                </div>
+
+                <div id="phone-app-view" style="display:none; flex-direction:column; height:100%;"></div>
+            </div>
+            <div class="phone-home-indicator" onclick="if (document.getElementById('phone-app-view').style.display !== 'none') { window.rajUI.closePhoneApp(); } else { window.rajUI.toggleSmartphone(); }"></div>
+        </div>
+    </div>
+</body>
+</html>
