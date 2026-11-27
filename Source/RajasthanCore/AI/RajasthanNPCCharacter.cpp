@@ -22,3 +22,20 @@ FText ARajasthanNPCCharacter::GetRandomDialogueLine() const
 	}
 	return FText::FromString(TEXT("Ram Ram bhai!"));
 }
+
+FText ARajasthanNPCCharacter::GetInteractionPrompt_Implementation(APawn* Interactor)
+{
+	return FText::FromString(TEXT("Talk"));
+}
+
+bool ARajasthanNPCCharacter::CanInteract_Implementation(APawn* Interactor)
+{
+	return AwarenessState != ERajasthanNPCAwarenessState::Combat && (Interactor != nullptr);
+}
+
+bool ARajasthanNPCCharacter::PerformInteraction_Implementation(APawn* Interactor)
+{
+	SetAwarenessState(ERajasthanNPCAwarenessState::Talking);
+	UE_LOG(LogTemp, Log, TEXT("NPC %s says: %s"), *GetName(), *GetRandomDialogueLine().ToString());
+	return true;
+}

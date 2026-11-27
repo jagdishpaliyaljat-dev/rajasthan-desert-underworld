@@ -2,13 +2,13 @@
 
 #include "Game/RajasthanGameMode.h"
 #include "Game/RajasthanGameState.h"
-#include "Player/RajasthanCharacter.h"
+#include "Player/PlayerCharacter.h"
 #include "Player/RajasthanPlayerController.h"
 #include "UI/RajasthanHUD.h"
 
 ARajasthanGameMode::ARajasthanGameMode()
 {
-	DefaultPawnClass = ARajasthanCharacter::StaticClass();
+	DefaultPawnClass = APlayerCharacter::StaticClass();
 	PlayerControllerClass = ARajasthanPlayerController::StaticClass();
 	GameStateClass = ARajasthanGameState::StaticClass();
 	HUDClass = ARajasthanHUD::StaticClass();

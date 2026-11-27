@@ -4,23 +4,31 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Blueprint/UserWidget.h"
+#include "UI/RajasthanUserWidget.h"
 #include "RajasthanUIManagerSubsystem.generated.h"
+
+class URajasthanNotificationWidget;
 
 UENUM(BlueprintType)
 enum class ERajasthanUIMode : uint8
 {
+	None UMETA(DisplayName = "No UI"),
+	MainMenu UMETA(DisplayName = "Cinematic Main Menu"),
+	LoadingScreen UMETA(DisplayName = "Interactive Loading Screen"),
 	GameplayHUD UMETA(DisplayName = "Active Open World HUD"),
 	InVehicleHUD UMETA(DisplayName = "Driving HUD with Speedometer"),
-	InventoryScreen UMETA(DisplayName = "Inventory & Equipment Screen"),
 	PauseMenu UMETA(DisplayName = "Pause & Settings Menu"),
-	Cinematic UMETA(DisplayName = "Letterboxed Cinematic Mode")
+	WorldMap UMETA(DisplayName = "Interactive Rajasthan World Map"),
+	Settings UMETA(DisplayName = "Configuration & Scalability Settings"),
+	Garage UMETA(DisplayName = "Garage & Vehicle Selection"),
+	Smartphone UMETA(DisplayName = "In-Game Smartphone OS"),
+	Cinematic UMETA(DisplayName = "Letterboxed Cinematic Cutscene")
 };
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnUIModeChanged, ERajasthanUIMode, NewMode);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnUIModeChangedEx, ERajasthanUIMode, NewMode, ERajasthanUIMode, PreviousMode);
 
 /**
- * GameInstance Subsystem managing UI screen transitions and HUD lifecycle
+ * AAA Central UI Manager Subsystem controlling widget stacks, modals, transitions and input modes.
  */
 UCLASS()
 class RAJASTHANCORE_API URajasthanUIManagerSubsystem : public UGameInstanceSubsystem
@@ -30,19 +38,62 @@ class RAJASTHANCORE_API URajasthanUIManagerSubsystem : public UGameInstanceSubsy
 public:
 	URajasthanUIManagerSubsystem();
 
-	UFUNCTION(BlueprintCallable, Category = "UI")
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+
+	/** Transitions the primary UI state and re-routes player input */
+	UFUNCTION(BlueprintCallable, Category = "Rajasthan|UI")
 	void SetUIMode(ERajasthanUIMode NewMode);
 
-	UFUNCTION(BlueprintPure, Category = "UI")
+	UFUNCTION(BlueprintPure, Category = "Rajasthan|UI")
 	ERajasthanUIMode GetUIMode() const { return CurrentUIMode; }
 
-	UFUNCTION(BlueprintCallable, Category = "UI")
-	void ShowMissionNotification(FText Title, FText Message);
+	UFUNCTION(BlueprintPure, Category = "Rajasthan|UI")
+	ERajasthanUIMode GetPreviousUIMode() const { return PreviousUIMode; }
 
-	UPROPERTY(BlueprintAssignable, Category = "UI|Events")
-	FOnUIModeChanged OnUIModeChanged;
+	/** Pushes a modal widget onto the stack */
+	UFUNCTION(BlueprintCallable, Category = "Rajasthan|UI|Stack")
+	void PushModalWidget(URajasthanUserWidget* ModalWidget);
+
+	/** Pops the top-most modal widget from the stack */
+	UFUNCTION(BlueprintCallable, Category = "Rajasthan|UI|Stack")
+	URajasthanUserWidget* PopModalWidget();
+
+	/** Clears all active modal widgets and restores gameplay input */
+	UFUNCTION(BlueprintCallable, Category = "Rajasthan|UI|Stack")
+	void ClearAllModals();
+
+	/** Displays a notification banner across any screen */
+	UFUNCTION(BlueprintCallable, Category = "Rajasthan|UI|Notification")
+	void ShowNotification(FText Title, FText Message, int32 Severity = 0, float Duration = 4.0f);
+
+	/** Toggles Pause Menu */
+	UFUNCTION(BlueprintCallable, Category = "Rajasthan|UI|Shortcuts")
+	void TogglePauseMenu();
+
+	/** Toggles In-Game Smartphone */
+	UFUNCTION(BlueprintCallable, Category = "Rajasthan|UI|Shortcuts")
+	void ToggleSmartphone();
+
+	/** Toggles World Map */
+	UFUNCTION(BlueprintCallable, Category = "Rajasthan|UI|Shortcuts")
+	void ToggleWorldMap();
+
+	UPROPERTY(BlueprintAssignable, Category = "Rajasthan|UI|Events")
+	FOnUIModeChangedEx OnUIModeChangedEx;
 
 protected:
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Rajasthan|UI")
 	ERajasthanUIMode CurrentUIMode;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Rajasthan|UI")
+	ERajasthanUIMode PreviousUIMode;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<URajasthanUserWidget>> ModalStack;
+
+	UPROPERTY(Transient)
+	TObjectPtr<URajasthanNotificationWidget> ActiveNotificationWidget;
+
+	void UpdateInputModeForState(ERajasthanUIMode Mode);
 };

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Player/RajasthanInteractableInterface.h"
 #include "RajasthanVehicleComponent.generated.h"
 
 class APawn;
@@ -24,7 +25,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnVehicleDriverChanged, APawn*, New
  * Modular Vehicle Management Component for Cars, Trucks, and Bikes in Rajasthan
  */
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
-class RAJASTHANCORE_API URajasthanVehicleComponent : public UActorComponent
+class RAJASTHANCORE_API URajasthanVehicleComponent : public UActorComponent, public IRajasthanInteractableInterface
 {
 	GENERATED_BODY()
 
@@ -57,4 +58,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Vehicle|Events")
 	FOnVehicleDriverChanged OnDriverChanged;
+
+	/** IRajasthanInteractableInterface Implementation */
+	virtual FText GetInteractionPrompt_Implementation(APawn* Interactor) override;
+	virtual bool CanInteract_Implementation(APawn* Interactor) override;
+	virtual bool PerformInteraction_Implementation(APawn* Interactor) override;
 };

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "GameplayTagContainer.h"
+#include "Player/RajasthanInteractableInterface.h"
 #include "RajasthanNPCCharacter.generated.h"
 
 UENUM(BlueprintType)
@@ -20,7 +21,7 @@ enum class ERajasthanNPCAwarenessState : uint8
  * Base Open-World NPC for Citizens, Cartel Members, and Police Officers
  */
 UCLASS()
-class RAJASTHANCORE_API ARajasthanNPCCharacter : public ACharacter
+class RAJASTHANCORE_API ARajasthanNPCCharacter : public ACharacter, public IRajasthanInteractableInterface
 {
 	GENERATED_BODY()
 
@@ -41,4 +42,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "NPC|Interaction")
 	FText GetRandomDialogueLine() const;
+
+	/** IRajasthanInteractableInterface Implementation */
+	virtual FText GetInteractionPrompt_Implementation(APawn* Interactor) override;
+	virtual bool CanInteract_Implementation(APawn* Interactor) override;
+	virtual bool PerformInteraction_Implementation(APawn* Interactor) override;
 };
