@@ -40,7 +40,7 @@ def run_suite(suite_info):
         return False, f"Script not found: {suite_info['script']}", 0.0
 
     t0 = time.time()
-    res = subprocess.run([sys.executable, script_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    res = subprocess.run([sys.executable, script_path], cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     duration = time.time() - t0
     
     passed = (res.returncode == 0)
