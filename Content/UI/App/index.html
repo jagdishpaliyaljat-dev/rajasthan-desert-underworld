@@ -3,10 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Rajasthan: The Desert Underworld - AAA UI System</title>
+    <title>Rajasthan: The Desert Underworld - Complete Mobile Game</title>
     <link rel="stylesheet" href="ui_styles.css">
     <script src="audio_synth.js"></script>
     <script src="ui_engine.js"></script>
+    <script src="vehicle_sim.js"></script>
 </head>
 <body>
     <div id="app-container">
@@ -36,23 +37,27 @@
                     <span>2. Continue</span>
                     <span class="badge" style="background:#2563eb;">AUTOSAVE</span>
                 </button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-vehiclesim'); window.rajVehSim.init('vehiclesim-canvas');">
+                    <span>🚗 3. Drive Simulator (19 Vehicles)</span>
+                    <span class="badge" style="background:#16a34a;">PHASE 5</span>
+                </button>
                 <button class="menu-btn" onclick="window.rajUI.showNotification('STORY MODE', '14 Chapters across the 9 districts of Rajasthan unlocked.');">
-                    <span>3. Story Mode</span>
+                    <span>4. Story Mode</span>
                 </button>
                 <button class="menu-btn" onclick="window.rajUI.setScreen('screen-settings')">
-                    <span>4. Settings</span>
+                    <span>5. Settings</span>
                 </button>
                 <button class="menu-btn" onclick="window.rajUI.setScreen('screen-garage')">
-                    <span>5. Garage</span>
+                    <span>6. Garage</span>
                 </button>
                 <button class="menu-btn" onclick="window.rajUI.showNotification('EXTRAS', 'Radio: Thar Classic Hits, Cartel Radio FM, Royal Folk Beats.');">
-                    <span>6. Extras</span>
+                    <span>7. Extras</span>
                 </button>
                 <button class="menu-btn" onclick="window.rajUI.showNotification('CREDITS', 'Underworld Interactive • Developed for Android Mobile.');">
-                    <span>7. Credits</span>
+                    <span>8. Credits</span>
                 </button>
                 <button class="menu-btn" onclick="window.rajUI.showNotification('EXIT', 'Exiting to Android Launcher...');">
-                    <span>8. Exit Game</span>
+                    <span>9. Exit Game</span>
                 </button>
             </div>
         </section>
@@ -150,7 +155,7 @@
 
                 <!-- Center Quick Actions -->
                 <div style="display:flex; gap:8px;">
-                    <button class="touch-btn" onclick="window.rajUI.toggleVehicle()">🚗 DRIVE</button>
+                    <button class="touch-btn" onclick="window.rajUI.setScreen('screen-vehiclesim'); window.rajVehSim.init('vehiclesim-canvas');">🚗 DRIVE</button>
                     <button class="touch-btn" onclick="window.rajUI.triggerCrime()">⚠️ CRIME</button>
                     <button class="touch-btn" onclick="window.rajUI.clearWanted()">🛡️ BRIBE</button>
                     <button class="touch-btn btn-phone" onclick="window.rajUI.toggleSmartphone()">📱 PHONE</button>
@@ -177,14 +182,15 @@
             </div>
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; padding:16px; overflow-y:auto;">
                 <button class="menu-btn" onclick="window.rajUI.setScreen('screen-hud')">1. Resume Game</button>
-                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-worldmap')">2. Rajasthan World Map</button>
-                <button class="menu-btn" onclick="window.rajUI.showNotification('MISSIONS', 'Active: The Thar Syndicate (Stage 2/5).')">3. Mission Briefings</button>
-                <button class="menu-btn" onclick="window.rajUI.showNotification('CHARACTER', 'Protagonist: Samarveer Rathore • Level 14 Underworld Enforcer.')">4. Character Stats</button>
-                <button class="menu-btn" onclick="window.rajUI.showNotification('INVENTORY', 'Equipped: Desi Katta, Royal Rajput Talwar, Kevlar Vest.')">5. Inventory & Gear</button>
-                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-garage')">6. Garage & Vehicles</button>
-                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-settings')">7. Settings & Scalability</button>
-                <button class="menu-btn" onclick="window.rajUI.showNotification('SAVED', 'Current checkpoint stored to AutoSave slot.')">8. Save Progress</button>
-                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-mainmenu')">9. Return to Main Menu</button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-vehiclesim'); window.rajVehSim.init('vehiclesim-canvas');">2. Drive Simulator (19 Vehicles)</button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-worldmap')">3. Rajasthan World Map</button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('MISSIONS', 'Active: The Thar Syndicate (Stage 2/5).')">4. Mission Briefings</button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('CHARACTER', 'Protagonist: Samarveer Rathore • Level 14 Underworld Enforcer.')">5. Character Stats</button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('INVENTORY', 'Equipped: Desi Katta, Royal Rajput Talwar, Kevlar Vest.')">6. Inventory & Gear</button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-garage')">7. Garage & Vehicles</button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-settings')">8. Settings & Scalability</button>
+                <button class="menu-btn" onclick="window.rajUI.showNotification('SAVED', 'Current checkpoint stored to AutoSave slot.')">9. Save Progress</button>
+                <button class="menu-btn" onclick="window.rajUI.setScreen('screen-mainmenu')">10. Return to Main Menu</button>
             </div>
         </section>
 
@@ -313,12 +319,96 @@
                         <button class="btn-primary" style="font-size:0.75rem; padding:8px;" onclick="window.rajUI.selectGarageVehicle(3)">Hayabusa</button>
                     </div>
 
-                    <button class="btn-primary" style="margin-top:auto;" onclick="window.rajUI.showNotification('VEHICLE DELIVERED', 'Your vehicle has been dispatched to your GPS location.'); window.rajUI.setScreen('screen-hud');">Deliver Vehicle</button>
+                    <button class="btn-primary" style="margin-top:auto;" onclick="window.rajUI.setScreen('screen-vehiclesim'); window.rajVehSim.init('vehiclesim-canvas');">Drive In Simulator</button>
                 </div>
             </div>
         </section>
 
-        <!-- 8. IN-GAME SMARTPHONE MODAL ("MARWAR OS") -->
+        <!-- 8. PHASE 5: COMPLETE VEHICLE DRIVING SIMULATOR -->
+        <section id="screen-vehiclesim" class="screen glass-panel" style="margin:10px; height:calc(100% - 20px); display:none; flex-direction:column;">
+            <div class="screen-header" style="margin-bottom:6px; padding:6px 14px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="color:#f59e0b; font-weight:800; font-size:0.95rem;">🚗 DRIVING SIMULATOR:</span>
+                    <select id="sim-veh-select" style="background:#18181b; color:#fff; border:1px solid #f59e0b; border-radius:6px; padding:4px 8px; font-weight:700;" onchange="window.rajVehSim.selectVehicle(parseInt(this.value))">
+                        <optgroup label="CARS (7)">
+                            <option value="0">Mahindra Thar 4x4 Desert Edition</option>
+                            <option value="1">Mahindra Scorpio N (Cartel SUV)</option>
+                            <option value="2">Toyota Fortuner VIP</option>
+                            <option value="3">Mahindra Bolero Camper</option>
+                            <option value="4">Maruti Swift Sport</option>
+                            <option value="5">Hyundai Creta SX</option>
+                            <option value="6">Tata Nexon Turbo</option>
+                        </optgroup>
+                        <optgroup label="MOTORCYCLES (5)">
+                            <option value="7">Royal Enfield Bullet 350</option>
+                            <option value="8">Royal Enfield Classic 350</option>
+                            <option value="9">KTM Duke 390</option>
+                            <option value="10">Bajaj Pulsar 220F</option>
+                            <option value="11">Hero Splendor Plus</option>
+                        </optgroup>
+                        <optgroup label="COMMERCIAL & EMERGENCY (7)">
+                            <option value="12">Bajaj Auto-Rickshaw</option>
+                            <option value="13">Mahindra 575 DI Tractor</option>
+                            <option value="14">Tata Marcopolo City Bus</option>
+                            <option value="15">Tata Prima 10-Wheeler Truck</option>
+                            <option value="16">Mahindra Bolero Maxi Truck</option>
+                            <option value="17">Rajasthan Police Interceptor</option>
+                            <option value="18">Force Traveller Ambulance</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div style="display:flex; gap:12px; font-size:0.8rem; font-weight:800;">
+                    <span>SPD: <span id="veh-sim-speed" style="color:#4ade80;">0</span> KM/H</span>
+                    <span>GEAR: <span id="veh-sim-gear" style="color:#fbbf24;">1</span></span>
+                    <span>RPM: <span id="veh-sim-rpm" style="color:#38bdf8;">800</span></span>
+                    <span>FUEL: <span id="veh-sim-fuel" style="color:#a855f7;">100%</span></span>
+                    <span>HP: <span id="veh-sim-health" style="color:#ef4444;">100%</span></span>
+                    <button class="btn-close" style="padding:2px 8px;" onclick="window.rajUI.setScreen('screen-hud')">Exit Drive</button>
+                </div>
+            </div>
+
+            <!-- Driving Canvas -->
+            <div style="position:relative; flex:1; overflow:hidden; border-radius:8px; border:1px solid rgba(245, 158, 11, 0.3);">
+                <canvas id="vehiclesim-canvas" style="width:100%; height:100%;"></canvas>
+                <!-- Prompt when near Petrol Pump -->
+                <button id="refuel-prompt-btn" style="display:none; position:absolute; top:20px; right:20px; background:#10b981; color:#000; font-weight:900; border:none; border-radius:8px; padding:10px 16px; cursor:pointer;" onclick="window.rajVehSim.refuelVehicle()">⛽ PRESS TO REFUEL (₹105/L)</button>
+            </div>
+
+            <!-- Mobile Touch Driving Overlay Controls -->
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(0,0,0,0.85); border-radius:8px; margin-top:6px;">
+                <!-- Left Steering Buttons -->
+                <div style="display:flex; gap:10px;">
+                    <button class="touch-btn" style="width:68px; height:68px; font-size:1.1rem; border-color:#38bdf8;" 
+                        onmousedown="window.rajVehSim.setSteer(-1)" onmouseup="window.rajVehSim.setSteer(0)"
+                        ontouchstart="window.rajVehSim.setSteer(-1)" ontouchend="window.rajVehSim.setSteer(0)">◀ STEER</button>
+                    <button class="touch-btn" style="width:68px; height:68px; font-size:1.1rem; border-color:#38bdf8;"
+                        onmousedown="window.rajVehSim.setSteer(1)" onmouseup="window.rajVehSim.setSteer(0)"
+                        ontouchstart="window.rajVehSim.setSteer(1)" ontouchend="window.rajVehSim.setSteer(0)">STEER ▶</button>
+                </div>
+
+                <!-- Center Utility -->
+                <div style="display:flex; gap:8px;">
+                    <button class="touch-btn" style="width:54px; height:54px;" onclick="if(window.rajAudio) window.rajAudio.playAlert();">📢 HORN</button>
+                    <button class="touch-btn" style="width:54px; height:54px;" onclick="window.rajVehSim.repairVehicle()">🔧 REPAIR</button>
+                    <button class="touch-btn" style="width:54px; height:54px;" onclick="window.rajVehSim.refuelVehicle()">⛽ FUEL</button>
+                </div>
+
+                <!-- Right Pedals -->
+                <div style="display:flex; gap:10px;">
+                    <button class="touch-btn" style="width:68px; height:68px; font-size:1.1rem; border-color:#ef4444; background:rgba(239,68,68,0.25);"
+                        onmousedown="window.rajVehSim.setHandbrake(true)" onmouseup="window.rajVehSim.setHandbrake(false)"
+                        ontouchstart="window.rajVehSim.setHandbrake(true)" ontouchend="window.rajVehSim.setHandbrake(false)">🌪️ DRIFT</button>
+                    <button class="touch-btn" style="width:68px; height:68px; font-size:1.1rem; border-color:#f59e0b;"
+                        onmousedown="window.rajVehSim.setThrottle(-1)" onmouseup="window.rajVehSim.setThrottle(0)"
+                        ontouchstart="window.rajVehSim.setThrottle(-1)" ontouchend="window.rajVehSim.setThrottle(0)">🛑 BRAKE</button>
+                    <button class="touch-btn" style="width:72px; height:72px; font-size:1.2rem; border-color:#10b981; background:rgba(16,185,129,0.25);"
+                        onmousedown="window.rajVehSim.setThrottle(1)" onmouseup="window.rajVehSim.setThrottle(0)"
+                        ontouchstart="window.rajVehSim.setThrottle(1)" ontouchend="window.rajVehSim.setThrottle(0)">⚡ GAS</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9. IN-GAME SMARTPHONE MODAL ("MARWAR OS") -->
         <div id="smartphone-modal" class="phone-modal">
             <div class="phone-notch"></div>
             <div class="phone-status-bar">
