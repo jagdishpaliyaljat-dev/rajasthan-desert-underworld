@@ -19,7 +19,7 @@ import sys
 import re
 import math
 
-PROJECT_ROOT = "/storage/emulated/0/GTA"
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def test_file_presence_and_syntax():
     print("--------------------------------------------------")

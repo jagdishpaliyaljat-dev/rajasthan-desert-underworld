@@ -9,7 +9,7 @@ import os
 import sys
 import math
 
-PROJECT_ROOT = "/storage/emulated/0/GTA"
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def test_file_integrity():
     print("[TEST 1/6] Verifying Phase 5 Vehicle Source Files on Disk...")

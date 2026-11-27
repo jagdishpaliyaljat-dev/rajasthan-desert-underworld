@@ -9,7 +9,7 @@ import sys
 import json
 import re
 
-PROJECT_ROOT = "/storage/emulated/0/GTA"
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def test_config_files():
     print("[TEST] Validating Unreal Engine Android Configuration Files...")
