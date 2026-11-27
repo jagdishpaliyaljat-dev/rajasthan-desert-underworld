@@ -36,7 +36,7 @@ enum class EJaipurPOIType : uint8
 };
 
 USTRUCT(BlueprintType)
-struct FRajasthanPOIData
+struct RAJASTHANCORE_API FRajasthanPOIData
 {
 	GENERATED_BODY()
 
@@ -72,7 +72,7 @@ struct FRajasthanPOIData
 };
 
 USTRUCT(BlueprintType)
-struct FRajasthanRoadNode
+struct RAJASTHANCORE_API FRajasthanRoadNode
 {
 	GENERATED_BODY()
 
@@ -96,7 +96,7 @@ struct FRajasthanRoadNode
 };
 
 USTRUCT(BlueprintType)
-struct FRajasthanGPSRoute
+struct RAJASTHANCORE_API FRajasthanGPSRoute
 {
 	GENERATED_BODY()
 

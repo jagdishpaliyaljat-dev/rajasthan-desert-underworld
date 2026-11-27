@@ -2,6 +2,8 @@
 
 #include "UI/RajasthanWorldMapWidget.h"
 #include "UI/RajasthanUIManagerSubsystem.h"
+#include "World/RajasthanWorldSubsystem.h"
+#include "Engine/World.h"
 
 URajasthanWorldMapWidget::URajasthanWorldMapWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -41,12 +43,30 @@ void URajasthanWorldMapWidget::SetGPSWaypoint(const FVector2D& TargetLocation)
 	ActiveWaypoint = TargetLocation;
 	PlayUISound(ERajasthanUISoundType::ButtonClick);
 	TriggerHapticFeedback(1);
+
+	if (UWorld* World = GetWorld())
+	{
+		if (URajasthanWorldSubsystem* WorldSub = World->GetSubsystem<URajasthanWorldSubsystem>())
+		{
+			// Convert Map UV to 3D World space and calculate road network route
+			const FVector WorldTarget = WorldSub->MapUVToWorldLocation(TargetLocation);
+			WorldSub->SetGPSDestination(WorldTarget);
+		}
+	}
 }
 
 void URajasthanWorldMapWidget::ClearGPSWaypoint()
 {
 	bHasWaypoint = false;
 	PlayUISound(ERajasthanUISoundType::ButtonClick);
+
+	if (UWorld* World = GetWorld())
+	{
+		if (URajasthanWorldSubsystem* WorldSub = World->GetSubsystem<URajasthanWorldSubsystem>())
+		{
+			WorldSub->ClearGPSDestination();
+		}
+	}
 }
 
 void URajasthanWorldMapWidget::FocusOnRegion(FName RegionID)

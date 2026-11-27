@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rajasthan: The Desert Underworld - Jaipur Open World Navigator</title>
+<style>
+  :root {
+    --gold: #D4AF37;
+    --kesariya: #E05A1B;
+    --pink-city: #C85A53;
+    --dark-bg: #0D0F12;
+    --panel-bg: rgba(20, 24, 30, 0.92);
+    --border: rgba(212, 175, 55, 0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--dark-bg); color: #FFF; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+  header { background: #13171C; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); z-index: 10; }
+  .logo { font-size: 15px; font-weight: 800; color: var(--gold); letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
+  .badge { background: var(--kesariya); color: #FFF; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+  .time-control { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #BBB; }
+  .time-slider { width: 100px; accent-color: var(--gold); }
+  
+  #main-viewport { flex: 1; position: relative; overflow: hidden; background: #0A0C0E; cursor: crosshair; }
+  canvas { width: 100%; height: 100%; display: block; }
+
+  .hud-overlay { position: absolute; pointer-events: none; }
+  .top-left-district { top: 16px; left: 16px; background: var(--panel-bg); padding: 8px 14px; border-radius: 6px; border-left: 4px solid var(--kesariya); box-shadow: 0 4px 12px rgba(0,0,0,0.5); pointer-events: auto; }
+  .district-title { font-size: 11px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
+  .district-name { font-size: 16px; font-weight: 800; color: #FFF; margin-top: 2px; }
+
+  .gps-banner { top: 16px; right: 16px; background: var(--panel-bg); padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border); min-width: 200px; pointer-events: auto; }
+  .gps-status { font-size: 10px; color: #888; text-transform: uppercase; }
+  .gps-info { font-size: 13px; font-weight: 700; color: #4ADE80; margin-top: 3px; }
+
+  .bottom-toolbar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; background: var(--panel-bg); padding: 6px; border-radius: 30px; border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,0.6); pointer-events: auto; }
+  .tool-btn { background: #222933; border: none; color: #DDD; padding: 8px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+  .tool-btn:hover, .tool-btn.active { background: var(--gold); color: #000; font-weight: 700; }
+
+  .poi-card { position: absolute; bottom: 75px; left: 16px; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; width: 280px; box-shadow: 0 8px 24px rgba(0,0,0,0.7); display: none; pointer-events: auto; z-index: 20; }
+  .poi-card h4 { color: var(--gold); font-size: 14px; margin-bottom: 4px; }
+  .poi-card p { font-size: 11px; color: #CCC; line-height: 1.4; margin-bottom: 8px; }
+  .poi-meta { display: flex; justify-content: space-between; font-size: 10px; color: #888; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px; }
+  .enter-btn { background: var(--kesariya); color: #FFF; border: none; padding: 6px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; width: 100%; margin-top: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span>RAJASTHAN</span>
+    <span class="badge">Jaipur 3D World</span>
+  </div>
+  <div class="time-control">
+    <span>Time: <strong id="time-val">14:00</strong></span>
+    <input type="range" id="time-slider" class="time-slider" min="0" max="24" step="0.5" value="14">
+  </div>
+</header>
+
+<div id="main-viewport">
+  <canvas id="world-canvas"></canvas>
+
+  <div class="hud-overlay top-left-district">
+    <div class="district-title">Current District</div>
+    <div class="district-name" id="district-label">Pink City Core</div>
+  </div>
+
+  <div class="hud-overlay gps-banner">
+    <div class="gps-status" id="gps-status-label">GPS Navigation</div>
+    <div class="gps-info" id="gps-route-info">Click any POI to set route</div>
+  </div>
+
+  <div class="poi-card" id="poi-info-card">
+    <h4 id="poi-card-title">Hawa Mahal</h4>
+    <p id="poi-card-desc">Iconic pink sandstone honeycomb facade with 953 jharokha windows overlooking Badi Chaupar.</p>
+    <div class="poi-meta">
+      <span id="poi-card-type">Landmark</span>
+      <span id="poi-card-dist">Distance: 0m</span>
+    </div>
+    <button class="enter-btn" id="poi-enter-btn">Set GPS Destination</button>
+  </div>
+
+  <div class="bottom-toolbar">
+    <button class="tool-btn active" id="btn-pan">Map View</button>
+    <button class="tool-btn" id="btn-amer">Amer Fort</button>
+    <button class="tool-btn" id="btn-hawa">Hawa Mahal</button>
+    <button class="tool-btn" id="btn-johari">Johari Bazaar</button>
+    <button class="tool-btn" id="btn-thar">Thar Outskirts</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('world-canvas');
+const ctx = canvas.getContext('2d');
+
+let width, height;
+let timeOfDay = 14.0;
+let panX = 0, panY = 0;
+let zoom = 1.0;
+let isDragging = false;
+let startX, startY;
+
+// Road Graph Nodes matching RajasthanRoadNetwork.cpp
+const roadNodes = [
+  { id: 0, x: 0, y: -300, name: "Amer Fortress", conn: [1], type: "landmark" },
+  { id: 1, x: 0, y: -180, name: "Jal Mahal Lake", conn: [0, 2], type: "landmark" },
+  { id: 2, x: 0, y: -80, name: "Zorawar Singh Gate", conn: [1, 3], type: "gate" },
+  { id: 3, x: 0, y: 0, name: "Badi Chaupar (Hawa Mahal)", conn: [2, 4, 6], type: "center" },
+  { id: 4, x: 0, y: 70, name: "Johari Bazaar", conn: [3, 5], type: "bazaar" },
+  { id: 5, x: 0, y: 140, name: "Sanganeri Gate", conn: [4, 7, 9], type: "gate" },
+  { id: 6, x: -70, y: 0, name: "Chhoti Chaupar", conn: [3, 7], type: "bazaar" },
+  { id: 7, x: -90, y: 90, name: "Ajmeri Gate", conn: [5, 6, 8], type: "gate" },
+  { id: 8, x: -170, y: 90, name: "MI Road (Panch Batti)", conn: [7, 9, 10], type: "commercial" },
+  { id: 9, x: -170, y: 30, name: "Sindhi Camp Bus Hub", conn: [5, 8, 10], type: "transit" },
+  { id: 10, x: -250, y: 50, name: "Jaipur Junction Flyover", conn: [8, 9, 11], type: "flyover" },
+  { id: 11, x: -360, y: 60, name: "NH48 Highway Bypass", conn: [10, 12], type: "highway" },
+  { id: 12, x: -480, y: -80, name: "Thar Desert Outskirts", conn: [11], type: "desert" }
+];
+
+// Major POIs matching RajasthanWorldSubsystem.cpp
+const pois = [
+  { id: "hawa", name: "Hawa Mahal", x: 0, y: 0, type: "Landmark", desc: "Terracotta palace facade with 953 jharokha honeycomb windows." },
+  { id: "citypalace", name: "City Palace", x: -30, y: -25, type: "Palace", desc: "Maharaja residence with Chandra Mahal and Mubarak Mahal courtyards." },
+  { id: "johari", name: "Johari Bazaar & Vault", x: 0, y: 70, type: "Jewelry", desc: "Gold bullion and underground syndicate hawala exchange.", interior: true },
+  { id: "bapubazaar", name: "Bapu Bazaar Dhaba", x: -45, y: 70, type: "Dhaba", desc: "Traditional pink arcade market and spicy Rajasthani dhaba.", interior: true },
+  { id: "amer", name: "Amer Fortress", x: 0, y: -300, type: "Citadel", desc: "Ancient hilltop citadel and secret subterranean vault.", interior: true },
+  { id: "jalmahal", name: "Jal Mahal", x: 0, y: -180, type: "Palace", desc: "Submerged water palace in Man Sagar lake." },
+  { id: "chopshop", name: "Marwar Chop Shop", x: -210, y: 110, type: "Garage", desc: "Underworld performance tuning and vehicle VIN re-stamping.", interior: true },
+  { id: "petrol", name: "Thar Highway Petrol Pump", x: -360, y: 60, type: "Petrol", desc: "24/7 rest stop, diesel pumps and convenience mini-mart.", interior: true },
+  { id: "kotwali", name: "Central Police Station", x: 30, y: 30, type: "Police", desc: "Jaipur State Police headquarters and high-security lockup.", interior: true },
+  { id: "safehouse", name: "Pink City Safehouse", x: -10, y: -15, type: "Safehouse", desc: "Player flat with weapon workbench and wardrobe.", interior: true }
+];
+
+let playerPos = { x: 0, y: 0 };
+let activeGPSRoute = [];
+let selectedPOI = null;
+
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+  draw();
+}
+window.addEventListener('resize', resize);
+
+function screenToWorld(sx, sy) {
+  return {
+    x: (sx - width / 2 - panX) / zoom,
+    y: (sy - height / 2 - panY) / zoom
+  };
+}
+
+function worldToScreen(wx, wy) {
+  return {
+    x: width / 2 + panX + (wx * zoom),
+    y: height / 2 + panY + (wy * zoom)
+  };
+}
+
+function calculateDijkstra(startId, endId) {
+  const dist = {};
+  const prev = {};
+  const unvisited = new Set();
+
+  roadNodes.forEach(n => {
+    dist[n.id] = Infinity;
+    prev[n.id] = null;
+    unvisited.add(n.id);
+  });
+  dist[startId] = 0;
+
+  while (unvisited.size > 0) {
+    let curr = null;
+    let minD = Infinity;
+    unvisited.forEach(id => {
+      if (dist[id] < minD) {
+        minD = dist[id];
+        curr = id;
+      }
+    });
+
+    if (curr === null || curr === endId) break;
+    unvisited.delete(curr);
+
+    const currNode = roadNodes.find(n => n.id === curr);
+    currNode.conn.forEach(nbId => {
+      if (unvisited.has(nbId)) {
+        const nbNode = roadNodes.find(n => n.id === nbId);
+        const d = Math.hypot(currNode.x - nbNode.x, currNode.y - nbNode.y);
+        const alt = dist[curr] + d;
+        if (alt < dist[nbId]) {
+          dist[nbId] = alt;
+          prev[nbId] = curr;
+        }
+      }
+    });
+  }
+
+  const path = [];
+  let u = endId;
+  while (u !== null) {
+    path.unshift(u);
+    u = prev[u];
+  }
+  return path;
+}
+
+function findNearestNode(x, y) {
+  let best = 0;
+  let minD = Infinity;
+  roadNodes.forEach(n => {
+    const d = Math.hypot(n.x - x, n.y - y);
+    if (d < minD) {
+      minD = d;
+      best = n.id;
+    }
+  });
+  return best;
+}
+
+function setGPS(poi) {
+  selectedPOI = poi;
+  const startNode = findNearestNode(playerPos.x, playerPos.y);
+  const endNode = findNearestNode(poi.x, poi.y);
+  const nodeIds = calculateDijkstra(startNode, endNode);
+  
+  activeGPSRoute = [playerPos];
+  nodeIds.forEach(id => {
+    const n = roadNodes.find(rn => rn.id === id);
+    activeGPSRoute.push({ x: n.x, y: n.y });
+  });
+  activeGPSRoute.push({ x: poi.x, y: poi.y });
+
+  let totalDistM = 0;
+  for (let i = 0; i < activeGPSRoute.length - 1; i++) {
+    totalDistM += Math.hypot(activeGPSRoute[i+1].x - activeGPSRoute[i].x, activeGPSRoute[i+1].y - activeGPSRoute[i].y) * 20; // 1 unit = 20m
+  }
+
+  document.getElementById('gps-status-label').innerText = `GPS: Target to ${poi.name}`;
+  document.getElementById('gps-route-info').innerText = `${Math.round(totalDistM)} m (${(totalDistM/1000).toFixed(1)} km) • ~${Math.round(totalDistM / 12)}s drive`;
+  draw();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, width, height);
+
+  // Background tint by time of day
+  const isNight = timeOfDay >= 18.5 || timeOfDay <= 5.5;
+  const skyGrad = ctx.createRadialGradient(width/2, height/2, 50, width/2, height/2, Math.max(width, height));
+  if (isNight) {
+    skyGrad.addColorStop(0, '#0B0D11');
+    skyGrad.addColorStop(1, '#050608');
+  } else if (timeOfDay >= 17.0 || timeOfDay <= 6.5) {
+    // Golden Hour
+    skyGrad.addColorStop(0, '#2D1812');
+    skyGrad.addColorStop(1, '#110C0A');
+  } else {
+    // Day
+    skyGrad.addColorStop(0, '#1E232B');
+    skyGrad.addColorStop(1, '#0F1217');
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Draw Districts outlines
+  drawDistricts();
+
+  // Draw Roads
+  drawRoadNetwork();
+
+  // Draw GPS Route
+  if (activeGPSRoute.length > 1) {
+    ctx.beginPath();
+    const p0 = worldToScreen(activeGPSRoute[0].x, activeGPSRoute[0].y);
+    ctx.moveTo(p0.x, p0.y);
+    for (let i = 1; i < activeGPSRoute.length; i++) {
+      const pt = worldToScreen(activeGPSRoute[i].x, activeGPSRoute[i].y);
+      ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.strokeStyle = '#22C55E';
+    ctx.lineWidth = 4 * zoom;
+    ctx.setLineDash([8, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Draw POIs
+  drawPOIs();
+
+  // Draw Player Pin
+  const pScreen = worldToScreen(playerPos.x, playerPos.y);
+  ctx.beginPath();
+  ctx.arc(pScreen.x, pScreen.y, 8 * zoom, 0, Math.PI * 2);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fill();
+  ctx.lineWidth = 2 * zoom;
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.stroke();
+
+  // Player pulse ring
+  ctx.beginPath();
+  ctx.arc(pScreen.x, pScreen.y, 14 * zoom, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+  ctx.stroke();
+}
+
+function drawDistricts() {
+  // Pink City Walled Boundary
+  const pc = worldToScreen(0, 30);
+  ctx.strokeStyle = 'rgba(200, 90, 83, 0.4)';
+  ctx.lineWidth = 2 * zoom;
+  ctx.fillStyle = 'rgba(200, 90, 83, 0.08)';
+  ctx.strokeRect(pc.x - (110*zoom), pc.y - (110*zoom), 220*zoom, 220*zoom);
+  ctx.fillRect(pc.x - (110*zoom), pc.y - (110*zoom), 220*zoom, 220*zoom);
+
+  // Jal Mahal Lake
+  const lake = worldToScreen(0, -180);
+  ctx.beginPath();
+  ctx.ellipse(lake.x, lake.y, 70*zoom, 40*zoom, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(30, 80, 140, 0.35)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(40, 120, 200, 0.5)';
+  ctx.stroke();
+
+  // Amer Hills
+  const hills = worldToScreen(0, -300);
+  ctx.beginPath();
+  ctx.arc(hills.x, hills.y, 90*zoom, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(120, 95, 70, 0.2)';
+  ctx.fill();
+
+  // Thar Desert Dunes
+  const dunes = worldToScreen(-480, -80);
+  ctx.beginPath();
+  ctx.ellipse(dunes.x, dunes.y, 140*zoom, 90*zoom, -0.3, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(210, 160, 90, 0.18)';
+  ctx.fill();
+}
+
+function drawRoadNetwork() {
+  const isNight = timeOfDay >= 18.5 || timeOfDay <= 5.5;
+
+  roadNodes.forEach(node => {
+    const p1 = worldToScreen(node.x, node.y);
+    node.conn.forEach(nbId => {
+      if (nbId > node.id) {
+        const nb = roadNodes.find(n => n.id === nbId);
+        const p2 = worldToScreen(nb.x, nb.y);
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = isNight ? '#2A3340' : '#475569';
+        ctx.lineWidth = (node.type === 'highway' ? 8 : 5) * zoom;
+        ctx.stroke();
+
+        // Street light dots at night
+        if (isNight) {
+          ctx.beginPath();
+          ctx.arc((p1.x + p2.x)/2, (p1.y + p2.y)/2, 2 * zoom, 0, Math.PI*2);
+          ctx.fillStyle = '#FDE047';
+          ctx.fill();
+        }
+      }
+    });
+  });
+}
+
+function drawPOIs() {
+  pois.forEach(poi => {
+    const pt = worldToScreen(poi.x, poi.y);
+
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 6 * zoom, 0, Math.PI * 2);
+    ctx.fillStyle = poi.interior ? '#E05A1B' : '#D4AF37';
+    ctx.fill();
+    ctx.lineWidth = 1.5 * zoom;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.stroke();
+
+    ctx.font = `${Math.max(9, 11 * zoom)}px -apple-system, sans-serif`;
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fillText(poi.name, pt.x + (9 * zoom), pt.y + (4 * zoom));
+  });
+}
+
+// Interaction Handlers
+canvas.addEventListener('mousedown', (e) => {
+  isDragging = true;
+  startX = e.clientX - panX;
+  startY = e.clientY - panY;
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (isDragging) {
+    panX = e.clientX - startX;
+    panY = e.clientY - startY;
+    draw();
+  }
+});
+
+window.addEventListener('mouseup', () => { isDragging = false; });
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
+  zoom = Math.min(Math.max(zoom * zoomFactor, 0.4), 2.5);
+  draw();
+});
+
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const clickWorld = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+
+  let clickedPOI = null;
+  pois.forEach(p => {
+    const d = Math.hypot(p.x - clickWorld.x, p.y - clickWorld.y);
+    if (d < 25 / zoom) {
+      clickedPOI = p;
+    }
+  });
+
+  if (clickedPOI) {
+    showPOICard(clickedPOI);
+  }
+});
+
+function showPOICard(poi) {
+  selectedPOI = poi;
+  const card = document.getElementById('poi-info-card');
+  document.getElementById('poi-card-title').innerText = poi.name;
+  document.getElementById('poi-card-desc').innerText = poi.desc;
+  document.getElementById('poi-card-type').innerText = poi.type + (poi.interior ? " (Enterable Interior)" : "");
+
+  const distM = Math.round(Math.hypot(playerPos.x - poi.x, playerPos.y - poi.y) * 20);
+  document.getElementById('poi-card-dist').innerText = `Distance: ${distM}m`;
+
+  const btn = document.getElementById('poi-enter-btn');
+  btn.innerText = poi.interior ? `Set GPS & Enter ${poi.name}` : `Set GPS Destination`;
+  btn.onclick = () => { setGPS(poi); };
+
+  card.style.display = 'block';
+}
+
+document.getElementById('time-slider').addEventListener('input', (e) => {
+  timeOfDay = parseFloat(e.target.value);
+  const hrs = Math.floor(timeOfDay).toString().padStart(2, '0');
+  const mins = ((timeOfDay % 1) * 60).toString().padStart(2, '0');
+  document.getElementById('time-val').innerText = `${hrs}:${mins}`;
+  draw();
+});
+
+// Quick Focus Buttons
+document.getElementById('btn-pan').onclick = () => { panX = 0; panY = 0; zoom = 1.0; draw(); };
+document.getElementById('btn-amer').onclick = () => { panX = 0; panY = 220; zoom = 1.4; draw(); };
+document.getElementById('btn-hawa').onclick = () => { panX = 0; panY = 0; zoom = 1.8; draw(); };
+document.getElementById('btn-johari').onclick = () => { panX = 0; panY = -80; zoom = 1.8; draw(); };
+document.getElementById('btn-thar').onclick = () => { panX = 350; panY = 80; zoom = 1.2; draw(); };
+
+// Initialize
+resize();
+</script>
+</body>
+</html>
