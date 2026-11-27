@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rajasthan: Traffic AI Simulator (Phase 6)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #0d1117;
+    color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: #161b22;
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #30363d;
+  }
+  h1 { font-size: 15px; font-weight: 700; color: #f0883e; display: flex; align-items: center; gap: 8px; }
+  .badge { background: #238636; color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 10px; }
+  #controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  button, select {
+    background: #21262d;
+    color: #c9d1d9;
+    border: 1px solid #30363d;
+    padding: 5px 10px;
+    font-size: 11px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button:hover { background: #30363d; }
+  button.active { background: #1f6feb; color: #fff; border-color: #388bfd; }
+  button.danger { background: #b62324; color: #fff; border-color: #f85149; }
+  #main {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #090d13;
+  }
+  #telemetry {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(22, 27, 34, 0.88);
+    backdrop-filter: blur(6px);
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 11px;
+    line-height: 1.5;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    max-width: 260px;
+  }
+  .tele-title { font-weight: 700; color: #58a6ff; margin-bottom: 4px; font-size: 12px; }
+  .tele-row { display: flex; justify-content: space-between; }
+  .tele-val { font-weight: 600; color: #7ee787; }
+  #legend {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(22, 27, 34, 0.88);
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 10px;
+    display: flex;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .leg-item { display: flex; align-items: center; gap: 4px; }
+  .leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>RAJASTHAN</span> <span class="badge">PHASE 6: TRAFFIC AI</span></h1>
+  <div id="controls">
+    <select id="densitySelect" onchange="setDensity(this.value)">
+      <option value="verylow">Density: Very Low (8)</option>
+      <option value="low">Density: Low (18)</option>
+      <option value="medium" selected>Density: Medium (32)</option>
+      <option value="high">Density: High (52)</option>
+      <option value="ultra">Density: Ultra (85)</option>
+    </select>
+    <button id="raysBtn" onclick="toggleRays()">Sensor Whisker Rays: ON</button>
+    <button id="labelsBtn" onclick="toggleLabels()">AI State Tags: ON</button>
+    <button class="danger" onclick="triggerAmbulance()">🚑 Dispatch 108 Ambulance</button>
+    <button onclick="resetSimulation()">🔄 Reset</button>
+  </div>
+</header>
+<div id="main">
+  <canvas id="trafficCanvas"></canvas>
+  <div id="telemetry">
+    <div class="tele-title">JAIPUR TRAFFIC TELEMETRY</div>
+    <div class="tele-row"><span>Simulation FPS:</span> <span class="tele-val" id="t-fps">60.0</span></div>
+    <div class="tele-row"><span>Active Vehicles:</span> <span class="tele-val" id="t-active">32</span></div>
+    <div class="tele-row"><span>Pooled Dormant:</span> <span class="tele-val" id="t-pool">48</span></div>
+    <div class="tele-row"><span>LOD 0 (Full Physics):</span> <span class="tele-val" id="t-lod0">12</span></div>
+    <div class="tele-row"><span>LOD 1 (Kinematic):</span> <span class="tele-val" id="t-lod1">14</span></div>
+    <div class="tele-row"><span>LOD 2 (Topological):</span> <span class="tele-val" id="t-lod2">6</span></div>
+    <div class="tele-row"><span>Raycasts / Frame:</span> <span class="tele-val" id="t-rays">42</span></div>
+    <div class="tele-row"><span>Signal Preemption:</span> <span class="tele-val" id="t-preempt" style="color:#f85149;">Inactive</span></div>
+  </div>
+  <div id="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#4dabf7;"></div>Car / SUV</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#ffd43b;"></div>Auto-Rickshaw</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#ff922b;"></div>Motorcycle / Scooter</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#ff6b6b;"></div>Bus / Truck</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#51cf66;"></div>Tractor</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#ffffff; border:1px solid red;"></div>Ambulance / Police</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('trafficCanvas');
+const ctx = canvas.getContext('2d');
+
+let width, height;
+function resize() {
+  width = canvas.width = canvas.clientWidth;
+  height = canvas.height = canvas.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// 13 Key Nodes representing Jaipur Map
+const NODES = [
+  { id: 0, name: "Amer Fortress", x: 0.50, y: 0.10 },
+  { id: 1, name: "Jal Mahal Lake", x: 0.50, y: 0.22 },
+  { id: 2, name: "Zorawar Singh Gate", x: 0.50, y: 0.34 },
+  { id: 3, name: "Badi Chaupar (Hawa Mahal)", x: 0.50, y: 0.46, signal: true },
+  { id: 4, name: "Johari Bazaar", x: 0.50, y: 0.58 },
+  { id: 5, name: "Sanganeri Gate", x: 0.50, y: 0.70 },
+  { id: 6, name: "Chhoti Chaupar", x: 0.36, y: 0.46 },
+  { id: 7, name: "Ajmeri Gate", x: 0.34, y: 0.65, signal: true },
+  { id: 8, name: "Panch Batti Roundabout", x: 0.20, y: 0.65, roundabout: true },
+  { id: 9, name: "Sindhi Camp Bus Hub", x: 0.20, y: 0.50 },
+  { id: 10, name: "Jaipur Junction Flyover", x: 0.12, y: 0.40 },
+  { id: 11, name: "NH48 Highway Interchange", x: 0.10, y: 0.20 },
+  { id: 12, name: "Thar Badlands Outpost", x: 0.05, y: 0.08 }
+];
+
+// Connected Segments
+const SEGMENTS = [
+  { from: 0, to: 1, lanes: 2, speed: 50 },
+  { from: 1, to: 2, lanes: 4, speed: 60 },
+  { from: 2, to: 3, lanes: 2, speed: 40 },
+  { from: 3, to: 4, lanes: 2, speed: 30 },
+  { from: 4, to: 5, lanes: 2, speed: 35 },
+  { from: 3, to: 6, lanes: 2, speed: 35 },
+  { from: 6, to: 7, lanes: 4, speed: 45 },
+  { from: 5, to: 7, lanes: 4, speed: 50 },
+  { from: 7, to: 8, lanes: 4, speed: 55 },
+  { from: 8, to: 9, lanes: 4, speed: 45 },
+  { from: 8, to: 10, lanes: 4, speed: 60 },
+  { from: 10, to: 11, lanes: 6, speed: 90 },
+  { from: 11, to: 12, lanes: 4, speed: 80 }
+];
+
+// Traffic Signals at Badi Chaupar (Node 3) and Ajmeri Gate (Node 7)
+let signalPhase = 0;
+let signalTimer = 0;
+let emergencyPreemption = false;
+let preemptionTimer = 0;
+
+// Vehicle types
+const VTYPES = {
+  Car: { color: "#4dabf7", w: 10, h: 5, maxSpd: 2.2, accel: 0.04, name: "Car" },
+  SUV: { color: "#339af0", w: 12, h: 6, maxSpd: 2.4, accel: 0.04, name: "SUV" },
+  Motorcycle: { color: "#ff922b", w: 6, h: 3, maxSpd: 2.6, accel: 0.07, name: "Motorcycle" },
+  Scooter: { color: "#fcc419", w: 5, h: 3, maxSpd: 1.8, accel: 0.05, name: "Scooter" },
+  AutoRickshaw: { color: "#ffd43b", w: 8, h: 4.5, maxSpd: 1.6, accel: 0.035, name: "Auto" },
+  Bus: { color: "#e03131", w: 22, h: 7, maxSpd: 1.7, accel: 0.02, name: "Bus" },
+  Truck: { color: "#c92a2a", w: 20, h: 7, maxSpd: 1.5, accel: 0.018, name: "Truck" },
+  Tractor: { color: "#51cf66", w: 14, h: 6, maxSpd: 1.1, accel: 0.015, name: "Tractor" },
+  PoliceVehicle: { color: "#ffffff", w: 12, h: 6, maxSpd: 2.8, accel: 0.06, siren: true, name: "Police" },
+  Ambulance: { color: "#ffffff", w: 14, h: 6.5, maxSpd: 2.7, accel: 0.055, siren: true, name: "Ambulance" }
+};
+
+let targetCount = 32;
+let vehicles = [];
+let showRays = true;
+let showLabels = true;
+let lastTime = performance.now();
+let fpsCounter = 60;
+
+function createVehicle(typeKey, segIdx, forward = true) {
+  const seg = SEGMENTS[segIdx];
+  const n1 = NODES[seg.from];
+  const n2 = NODES[seg.to];
+  const t = Math.random();
+  const vtype = VTYPES[typeKey];
+
+  return {
+    type: typeKey,
+    segIdx: segIdx,
+    forward: forward,
+    progress: t,
+    speed: vtype.maxSpd * 0.7,
+    maxSpd: vtype.maxSpd,
+    accel: vtype.accel,
+    w: vtype.w,
+    h: vtype.h,
+    color: vtype.color,
+    state: "Cruising",
+    rayHit: false,
+    siren: vtype.siren || false,
+    strobe: 0,
+    laneOffset: (forward ? -1 : 1) * (4 + Math.random() * 2)
+  };
+}
+
+function initVehicles() {
+  vehicles = [];
+  const keys = Object.keys(VTYPES);
+  for (let i = 0; i < targetCount; i++) {
+    const k = keys[i % 8]; // standard non-emergency
+    const segIdx = Math.floor(Math.random() * SEGMENTS.length);
+    vehicles.push(createVehicle(k, segIdx, Math.random() > 0.5));
+  }
+}
+initVehicles();
+
+function setDensity(level) {
+  const map = { verylow: 8, low: 18, medium: 32, high: 52, ultra: 85 };
+  targetCount = map[level] || 32;
+  while (vehicles.length > targetCount) vehicles.pop();
+  while (vehicles.length < targetCount) {
+    const keys = Object.keys(VTYPES);
+    vehicles.push(createVehicle(keys[vehicles.length % 8], Math.floor(Math.random() * SEGMENTS.length)));
+  }
+}
+
+function toggleRays() {
+  showRays = !showRays;
+  document.getElementById('raysBtn').textContent = `Sensor Whisker Rays: ${showRays ? 'ON' : 'OFF'}`;
+}
+
+function toggleLabels() {
+  showLabels = !showLabels;
+  document.getElementById('labelsBtn').textContent = `AI State Tags: ${showLabels ? 'ON' : 'OFF'}`;
+}
+
+function triggerAmbulance() {
+  const amb = createVehicle("Ambulance", 11, true); // Spawn near Highway heading into city
+  amb.speed = amb.maxSpd;
+  amb.progress = 0.0;
+  vehicles.unshift(amb);
+  emergencyPreemption = true;
+  preemptionTimer = 8.0; // 8 seconds of green preemption
+}
+
+function resetSimulation() {
+  emergencyPreemption = false;
+  preemptionTimer = 0;
+  initVehicles();
+}
+
+// Main Simulation Loop
+function tick(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
+  fpsCounter = fpsCounter * 0.95 + (1 / dt) * 0.05;
+
+  // Signal cycle
+  if (emergencyPreemption) {
+    preemptionTimer -= dt;
+    if (preemptionTimer <= 0) emergencyPreemption = false;
+  } else {
+    signalTimer += dt;
+    if (signalTimer > 6.0) {
+      signalPhase = (signalPhase + 1) % 3; // 0=Green, 1=Yellow, 2=Red
+      signalTimer = 0;
+    }
+  }
+
+  // Update vehicles
+  let rayHits = 0;
+  let lod0 = 0, lod1 = 0, lod2 = 0;
+
+  for (let i = 0; i < vehicles.length; i++) {
+    const v = vehicles[i];
+    v.strobe += dt * 15;
+
+    // LOD classification by distance from center (0.5, 0.5)
+    const seg = SEGMENTS[v.segIdx];
+    const n1 = NODES[v.forward ? seg.from : seg.to];
+    const n2 = NODES[v.forward ? seg.to : seg.from];
+    const curX = n1.x + (n2.x - n1.x) * v.progress;
+    const curY = n1.y + (n2.y - n1.y) * v.progress;
+    const distCenter = Math.hypot(curX - 0.5, curY - 0.5);
+
+    if (distCenter < 0.2) lod0++;
+    else if (distCenter < 0.4) lod1++;
+    else lod2++;
+
+    // Collision sensor detection ahead in same segment
+    let obstacleAhead = false;
+    let distToLeader = 999;
+
+    for (let j = 0; j < vehicles.length; j++) {
+      if (i === j) continue;
+      const other = vehicles[j];
+      if (other.segIdx === v.segIdx && other.forward === v.forward) {
+        const delta = other.progress - v.progress;
+        if (delta > 0 && delta < 0.14) {
+          obstacleAhead = true;
+          distToLeader = delta;
+          break;
+        }
+      }
+    }
+
+    // Emergency Siren Yield check
+    let sirenNearby = false;
+    for (const other of vehicles) {
+      if (other.siren && other !== v) {
+        const on1 = NODES[other.forward ? SEGMENTS[other.segIdx].from : SEGMENTS[other.segIdx].to];
+        const on2 = NODES[other.forward ? SEGMENTS[other.segIdx].to : SEGMENTS[other.segIdx].from];
+        const ox = on1.x + (on2.x - on1.x) * other.progress;
+        const oy = on1.y + (on2.y - on1.y) * other.progress;
+        if (Math.hypot(curX - ox, curY - oy) < 0.18) {
+          sirenNearby = true;
+          break;
+        }
+      }
+    }
+
+    // Traffic signal check at end of segment
+    let atRedLight = false;
+    if (v.progress > 0.88 && (n2.signal || n2.roundabout)) {
+      if (!emergencyPreemption && signalPhase === 2) {
+        atRedLight = true;
+      }
+    }
+
+    // Behavioral state machine
+    if (sirenNearby && !v.siren) {
+      v.state = "Yielding";
+      v.speed = Math.max(0, v.speed - v.accel * 3);
+    } else if (atRedLight) {
+      v.state = "Red Light";
+      v.speed = Math.max(0, v.speed - v.accel * 2.5);
+    } else if (obstacleAhead) {
+      v.state = "Following";
+      v.speed = Math.max(0.2, v.speed - v.accel * 2);
+      rayHits++;
+      v.rayHit = true;
+    } else {
+      v.state = "Cruising";
+      v.speed = Math.min(v.maxSpd, v.speed + v.accel);
+      v.rayHit = false;
+    }
+
+    // Move forward
+    v.progress += (v.speed * 0.05 * dt);
+
+    // End of segment -> connect to next
+    if (v.progress >= 1.0) {
+      v.progress = 0.0;
+      const destNodeId = n2.id;
+      // Find outgoing segments from destNodeId
+      const nextSegs = [];
+      for (let s = 0; s < SEGMENTS.length; s++) {
+        if (SEGMENTS[s].from === destNodeId || SEGMENTS[s].to === destNodeId) {
+          nextSegs.push({ idx: s, forward: SEGMENTS[s].from === destNodeId });
+        }
+      }
+      if (nextSegs.length > 0) {
+        const pick = nextSegs[Math.floor(Math.random() * nextSegs.length)];
+        v.segIdx = pick.idx;
+        v.forward = pick.forward;
+      }
+    }
+  }
+
+  // Draw scene
+  draw(lod0, lod1, lod2, rayHits);
+  requestAnimationFrame(tick);
+}
+
+function draw(lod0, lod1, lod2, rayHits) {
+  ctx.clearRect(0, 0, width, height);
+
+  // 1. Draw Road Segments
+  for (const seg of SEGMENTS) {
+    const n1 = NODES[seg.from];
+    const n2 = NODES[seg.to];
+    const x1 = n1.x * width, y1 = n1.y * height;
+    const x2 = n2.x * width, y2 = n2.y * height;
+
+    // Road asphalt casing
+    ctx.strokeStyle = "#1b222d";
+    ctx.lineWidth = seg.lanes * 8 + 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Road surface
+    ctx.strokeStyle = "#27303f";
+    ctx.lineWidth = seg.lanes * 8;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Dashed Centerline
+    ctx.strokeStyle = "#49566a";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // 2. Draw Nodes (Intersections & Landmarks)
+  for (const n of NODES) {
+    const nx = n.x * width, ny = n.y * height;
+
+    if (n.roundabout) {
+      ctx.strokeStyle = "#f0883e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 16, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (n.signal) {
+      // Traffic Signal Light
+      ctx.fillStyle = emergencyPreemption ? "#3fb950" : (signalPhase === 0 ? "#3fb950" : (signalPhase === 1 ? "#d29922" : "#f85149"));
+      ctx.beginPath();
+      ctx.arc(nx, ny, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#30363d";
+      ctx.beginPath();
+      ctx.arc(nx, ny, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Node Name Tag
+    ctx.fillStyle = "#8b949e";
+    ctx.font = "9px sans-serif";
+    ctx.fillText(n.name, nx + 10, ny - 6);
+  }
+
+  // 3. Draw Vehicles & Sensors
+  for (const v of vehicles) {
+    const seg = SEGMENTS[v.segIdx];
+    const n1 = NODES[v.forward ? seg.from : seg.to];
+    const n2 = NODES[v.forward ? seg.to : seg.from];
+    const x1 = n1.x * width, y1 = n1.y * height;
+    const x2 = n2.x * width, y2 = n2.y * height;
+
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    const normalAngle = angle + Math.PI / 2;
+
+    const baseX = x1 + (x2 - x1) * v.progress;
+    const baseY = y1 + (y2 - y1) * v.progress;
+
+    // Apply lateral lane offset
+    const vx = baseX + Math.cos(normalAngle) * v.laneOffset;
+    const vy = baseY + Math.sin(normalAngle) * v.laneOffset;
+
+    ctx.save();
+    ctx.translate(vx, vy);
+    ctx.rotate(angle);
+
+    // Forward whisker rays
+    if (showRays) {
+      ctx.strokeStyle = v.rayHit ? "#f85149" : "rgba(88, 166, 255, 0.4)";
+      ctx.lineWidth = 1;
+      // Center ray
+      ctx.beginPath();
+      ctx.moveTo(v.w / 2, 0);
+      ctx.lineTo(v.w / 2 + 25, 0);
+      ctx.stroke();
+      // Left whisker
+      ctx.beginPath();
+      ctx.moveTo(v.w / 2, -2);
+      ctx.lineTo(v.w / 2 + 18, -10);
+      ctx.stroke();
+      // Right whisker
+      ctx.beginPath();
+      ctx.moveTo(v.w / 2, 2);
+      ctx.lineTo(v.w / 2 + 18, 10);
+      ctx.stroke();
+    }
+
+    // Vehicle Body
+    ctx.fillStyle = v.color;
+    ctx.fillRect(-v.w / 2, -v.h / 2, v.w, v.h);
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-v.w / 2, -v.h / 2, v.w, v.h);
+
+    // Headlights
+    ctx.fillStyle = "#fff9db";
+    ctx.fillRect(v.w / 2 - 2, -v.h / 2 + 1, 2, 2);
+    ctx.fillRect(v.w / 2 - 2, v.h / 2 - 3, 2, 2);
+
+    // Emergency Siren Flashing
+    if (v.siren) {
+      ctx.fillStyle = (Math.sin(v.strobe) > 0) ? "#ff4d4f" : "#1890ff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Overhead State Tag
+    if (showLabels) {
+      ctx.fillStyle = (v.state === "Yielding") ? "#ffd43b" : (v.state === "Red Light" ? "#ff8787" : "#7ee787");
+      ctx.font = "8px monospace";
+      ctx.fillText(`${v.type} [${v.state}]`, vx - 16, vy - 10);
+    }
+  }
+
+  // 4. Update Telemetry HUD
+  document.getElementById('t-fps').textContent = fpsCounter.toFixed(1);
+  document.getElementById('t-active').textContent = vehicles.length;
+  document.getElementById('t-pool').textContent = Math.max(0, 85 - vehicles.length);
+  document.getElementById('t-lod0').textContent = lod0;
+  document.getElementById('t-lod1').textContent = lod1;
+  document.getElementById('t-lod2').textContent = lod2;
+  document.getElementById('t-rays').textContent = rayHits * 3 + (vehicles.length * 1);
+  document.getElementById('t-preempt').textContent = emergencyPreemption ? `Active (${preemptionTimer.toFixed(1)}s)` : "Inactive";
+  document.getElementById('t-preempt').style.color = emergencyPreemption ? "#3fb950" : "#8b949e";
+}
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

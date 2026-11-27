@@ -31,6 +31,11 @@ TEST_SUITES = [
         "phase": "Phase 5: Vehicles & Driving System",
         "script": "tests/test_phase5_vehicle_system.py",
         "features": "19 Indian Vehicles, Chaos Physics, Tire Drift, Fuel, Damage, Petrol Pump"
+    },
+    {
+        "phase": "Phase 6: Advanced Traffic AI System",
+        "script": "tests/test_phase6_traffic_system.py",
+        "features": "10 AI Vehicle Categories, Road Network, Signals, Pooling, Dilemma Zone, Android LODs"
     }
 ]
 
