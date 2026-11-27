@@ -9,7 +9,7 @@ import sys
 import subprocess
 import time
 
-PROJECT_ROOT = "/storage/emulated/0/GTA"
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TEST_SUITES = [
     {
